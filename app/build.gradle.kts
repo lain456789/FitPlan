@@ -33,6 +33,7 @@ android {
         targetSdk = 37
         versionCode = 23
         versionName = "0.7.2"
+        buildConfigField("boolean", "RECORDING_DEMO", "false")
 
         buildConfigField("String", "GLM_API_KEY", buildConfigString(localProp("GLM_API_KEY", "")))
         buildConfigField(
@@ -58,7 +59,22 @@ android {
         buildConfig = true
     }
 
+    sourceSets {
+        listOf("debug", "release").forEach { variant ->
+            named(variant) {
+                java.directories.add("src/standard/java")
+                res.directories.add("src/standard/res")
+            }
+        }
+    }
+
     buildTypes {
+        create("demo") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".demo"
+            matchingFallbacks += listOf("debug")
+            buildConfigField("boolean", "RECORDING_DEMO", "true")
+        }
         release {
             optimization {
                 enable = true

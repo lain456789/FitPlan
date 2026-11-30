@@ -274,6 +274,22 @@ final class Store extends SQLiteOpenHelper {
         }
     }
 
+    void installRecordingData(String marker, String id, JSONArray exercise, JSONArray history) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            if (first(marker) != null) return;
+            for (int i = 0; i < exercise.length(); i++)
+                save("exercise", exercise.optJSONObject(i));
+            for (int i = 0; i < history.length(); i++)
+                save("history", history.optJSONObject(i));
+            save(marker, object("id", id));
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
     void seed() {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();

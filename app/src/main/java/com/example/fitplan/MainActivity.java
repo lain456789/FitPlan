@@ -154,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
                 });
         store = new Store(this);
         store.seed();
+        if (BuildConfig.RECORDING_DEMO) RecordingData.install(this, store);
         content = findViewById(R.id.content);
         selectedWeek = ReportEngine.weekStart(System.currentTimeMillis(), TimeZone.getDefault());
         if (state != null) {
