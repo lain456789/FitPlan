@@ -42,8 +42,9 @@ import java.util.StringJoiner;
 
 final class TrainingScreen extends Screen {
     static final String REST_SECONDS_PREFERENCE = "workoutRestSeconds";
-    private static final int DEFAULT_REST_SECONDS = 60;
+    private static final int SHORT_REST_SECONDS = 60;
     private static final int LONG_REST_SECONDS = 90;
+    private static final int DEFAULT_REST_SECONDS = 120;
     private static final int MAX_REST_SECONDS = 3600;
     private static final int PLAN_THUMBNAIL_HEIGHT_DP = 160;
     private Runnable refreshMuscleLibrary;
@@ -1080,6 +1081,10 @@ final class TrainingScreen extends Screen {
     }
 
     private void completeNextSet(JSONObject session, int rowIndex) {
+        if (System.currentTimeMillis() < session.optLong("restUntil")) {
+            toast(s("rest_in_progress"));
+            return;
+        }
         JSONObject row = session.optJSONArray("rows").optJSONObject(rowIndex);
         JSONArray logs = row.optJSONArray("logs");
         int logIndex = WorkoutAdjustments.firstPendingSet(row);
@@ -1100,7 +1105,16 @@ final class TrainingScreen extends Screen {
                             "appropriate",
                             "none",
                             System.currentTimeMillis());
+            int pending = WorkoutAdjustments.pending(updated);
+            if (pending > 0) {
+                put(updated, "restUntil", System.currentTimeMillis() + restSeconds() * 1000L);
+            }
             store.saveSessionEdit("active", session, updated, false);
+            if (pending == 0) {
+                refreshAtCurrentPosition("workout");
+                finishWorkout(updated);
+                return;
+            }
         } catch (TrainingFeedback.Invalid e) {
             toast(s(e.key));
         } catch (Store.StaleWorkout e) {
@@ -1249,11 +1263,17 @@ final class TrainingScreen extends Screen {
     private void chooseRestDuration(Button start) {
         int seconds = restSeconds();
         String[] choices = {
-            s("rest_option_seconds", DEFAULT_REST_SECONDS),
+            s("rest_option_seconds", SHORT_REST_SECONDS),
             s("rest_option_seconds", LONG_REST_SECONDS),
+            s("rest_option_seconds", DEFAULT_REST_SECONDS),
             s("rest_custom")
         };
-        int selected = seconds == DEFAULT_REST_SECONDS ? 0 : seconds == LONG_REST_SECONDS ? 1 : 2;
+        int selected =
+                seconds == SHORT_REST_SECONDS
+                        ? 0
+                        : seconds == LONG_REST_SECONDS
+                                ? 1
+                                : seconds == DEFAULT_REST_SECONDS ? 2 : 3;
         activity.activeDialog =
                 new AlertDialog.Builder(activity)
                         .setTitle(s("rest_custom_seconds"))
@@ -1262,7 +1282,7 @@ final class TrainingScreen extends Screen {
                                 selected,
                                 (dialog, which) -> {
                                     dialog.dismiss();
-                                    if (which == 2) {
+                                    if (which == 3) {
                                         LinearLayout form = column();
                                         EditText input =
                                                 input(
@@ -1285,8 +1305,10 @@ final class TrainingScreen extends Screen {
                                         saveRestDuration(
                                                 start,
                                                 which == 0
-                                                        ? DEFAULT_REST_SECONDS
-                                                        : LONG_REST_SECONDS);
+                                                        ? SHORT_REST_SECONDS
+                                                        : which == 1
+                                                                ? LONG_REST_SECONDS
+                                                                : DEFAULT_REST_SECONDS);
                                     }
                                 })
                         .setNegativeButton(s("cancel"), null)

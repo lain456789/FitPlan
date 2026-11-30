@@ -144,6 +144,7 @@
     <string name="integer_error">Sets, reps and minutes must be whole numbers</string>
     <string name="rest_left">Rest · %1$s</string>
     <string name="rest_done">Rest finished</string>
+    <string name="rest_in_progress">Resting, please wait</string>
     <string name="reason_first">No comparable complete record: set and confirm a weight (confirm 0 for bodyweight)</string>
     <string name="reason_up">Use the latest higher actual weight, without an extra increase</string>
     <string name="reason_down">Follow the latest lower actual weight</string>

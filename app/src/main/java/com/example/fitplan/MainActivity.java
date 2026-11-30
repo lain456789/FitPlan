@@ -80,7 +80,8 @@ public class MainActivity extends AppCompatActivity {
     TextView timerLabel;
     TextView elapsedLabel;
     Consumer<Boolean> updateRestControls;
-    private long lastRunningRestUntil;
+    private final Runnable restVibrate = this::vibrate;
+    private long vibrateScheduledUntil;
     final List<CoachModels.ChatMessage> coachMessages = new ArrayList<>();
     boolean profileFormExpanded = false;
     boolean profileDefinitionsExpanded = false;
@@ -116,8 +117,16 @@ public class MainActivity extends AppCompatActivity {
                         ? s("rest_left", String.format(locale(), "%d:%02d", left / 60, left % 60))
                         : s("rest_done"));
         updateRestControls.accept(resting);
-        if (!resting && restUntil > 0 && restUntil == lastRunningRestUntil) vibrate();
-        lastRunningRestUntil = resting ? restUntil : 0;
+        if (resting) {
+            if (restUntil != vibrateScheduledUntil) {
+                handler.removeCallbacks(restVibrate);
+                handler.postDelayed(restVibrate, Math.max(0, restUntil - now));
+                vibrateScheduledUntil = restUntil;
+            }
+        } else {
+            vibrateScheduledUntil = 0;
+            handler.removeCallbacks(restVibrate);
+        }
         long elapsed = Math.max(0, (now - session.optLong("started")) / 1000);
         elapsedLabel.setText(
                 s(

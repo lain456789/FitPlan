@@ -484,6 +484,8 @@ final class TextResources {
                 return R.string.rest_left;
             case "rest_done":
                 return R.string.rest_done;
+            case "rest_in_progress":
+                return R.string.rest_in_progress;
             case "reason_first":
                 return R.string.reason_first;
             case "reason_up":
