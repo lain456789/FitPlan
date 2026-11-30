@@ -18,11 +18,12 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -401,7 +402,7 @@ final class TrainingScreen extends Screen {
         rows.put(row);
         store.save("plan", plan);
         activity.activeDialog.dismiss();
-        activity.openPlan(plan);
+        activity.openPlan(plan, rows.length() - 1);
     }
 
     // 自动生成不重复的默认计划名：我的计划1、我的计划2……
@@ -619,7 +620,7 @@ final class TrainingScreen extends Screen {
                                         put(plan, "name", n.getText().toString().trim());
                                         put(plan, "autoName", false);
                                         store.save("plan", plan);
-                                        activity.openPlan(plan);
+                                        activity.openPlan(plan, activity.planPage);
                                     });
                         });
         LinearLayout.LayoutParams renameLp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -633,161 +634,110 @@ final class TrainingScreen extends Screen {
         refreshBudget.run();
         JSONArray rows = plan.optJSONArray("rows"), history = store.list("history");
         ProgressScreen progress = new ProgressScreen(activity);
-        HorizontalScrollView strip = new HorizontalScrollView(activity);
-        strip.setHorizontalScrollBarEnabled(false);
-        strip.setClipChildren(false);
-        strip.setClipToPadding(false);
-        content.addView(strip, new LinearLayout.LayoutParams(-1, 0, 1));
-        LinearLayout track = new LinearLayout(activity);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setClipChildren(false);
-        track.setClipToPadding(false);
-        track.setPadding(0, activity.dp(4), 0, activity.dp(8));
-        strip.addView(track, new LinearLayout.LayoutParams(-2, -1));
-        int cardWidth = Math.round(activity.getResources().getDisplayMetrics().widthPixels * 0.90f);
-        final LinearLayout[] dragging = {null};
-        final int[] dragFrom = {-1};
-        final int[] dragTarget = {-1};
-        final float[] lastX = {0};
-        final float[] downX = {0};
-        final int cardGap = activity.dp(12);
-        for (int i = 0; i < rows.length(); i++) {
-            final int index = i;
-            JSONObject row = rows.optJSONObject(i);
-            LinearLayout c = activity.column();
-            c.setBackground(UiKit.cardSurface(activity));
-            c.setElevation(activity.dp(2));
-            LinearLayout.LayoutParams cardLayout = new LinearLayout.LayoutParams(cardWidth, -1);
-            cardLayout.setMarginEnd(cardGap);
-            track.addView(c, cardLayout);
-            View thumbnail =
-                    exerciseThumbnail(row.optString("exerciseId"), activity.exerciseName(row));
-            if (thumbnail != null) {
-                c.addView(
-                        thumbnail,
-                        new LinearLayout.LayoutParams(-1, activity.dp(PLAN_THUMBNAIL_HEIGHT_DP)));
-            }
-            LinearLayout header = pane(c);
-            text(header, activity.exerciseName(row), 18);
-            if (Catalog.builtIn(row.optString("exerciseId")) < 0)
-                text(header, equipmentText(row.optString("exerciseId")), 14);
-            LinearLayout sliders = pane(c);
-            LinearLayout details = pane(c);
-            LinearLayout confirmation = pane(c);
-            Runnable refreshDetails =
-                    () -> {
-                        details.removeAllViews();
-                        if (row.has("reason")
-                                || row.has("reasonCode")
-                                || row.optBoolean("userConfirmed"))
-                            text(details, activity.reason(row), 14);
-                        progress.planAdvice(plan, index, details, history);
-                        confirmation.setVisibility(
-                                PlanEdits.needsConfirmation(plan, row) ? View.VISIBLE : View.GONE);
-                    };
-            Runnable refresh =
-                    () -> {
-                        refreshBudget.run();
-                        refreshDetails.run();
-                    };
-            prescriptionSlider(sliders, plan, row, "weight", "weight_label", 0, 100, refresh);
-            prescriptionSlider(sliders, plan, row, "sets", "sets_label", 1, 10, refresh);
-            prescriptionSlider(sliders, plan, row, "reps", "reps_label", 1, 20, refresh);
-            if (PlanEdits.needsConfirmation(plan, row)) {
-                text(confirmation, s("confirm_weight_hint"), 14);
-                button(
-                        confirmation,
-                        s("confirm"),
-                        () -> {
-                            updatePrescription(plan, row, "weight", row.optDouble("weight"));
-                            refresh.run();
-                        });
-            }
-            refreshDetails.run();
-            LinearLayout rowActions = new LinearLayout(activity);
-            rowActions.setOrientation(LinearLayout.HORIZONTAL);
-            rowActions.setGravity(Gravity.CENTER);
-            c.addView(rowActions, new LinearLayout.LayoutParams(-1, -2));
-            TextView prev = actionButton(rowActions, s("move_left"));
-            prev.setEnabled(index > 0);
-            prev.setAlpha(index > 0 ? 1f : 0.35f);
-            prev.setOnClickListener(v -> moveRow(rows, plan, index, index - 1));
-            TextView remove = dangerActionButton(rowActions, s("remove_short"));
-            remove.setOnClickListener(v -> {
-                rows.remove(index);
-                store.save("plan", plan);
-                activity.openPlan(plan);
-            });
-            TextView next = actionButton(rowActions, s("move_right"));
-            next.setEnabled(index < rows.length() - 1);
-            next.setAlpha(index < rows.length() - 1 ? 1f : 0.35f);
-            next.setOnClickListener(v -> moveRow(rows, plan, index, index + 1));
-            header.setOnLongClickListener(v -> {
-                if (rows.length() <= 1) return false;
-                dragging[0] = c;
-                dragFrom[0] = index;
-                dragTarget[0] = index;
-                downX[0] = lastX[0];
-                c.setElevation(activity.dp(18));
-                c.setAlpha(0.96f);
-                c.animate().scaleX(1.05f).scaleY(1.05f).setDuration(150).start();
-                header.requestDisallowInterceptTouchEvent(true);
-                return true;
-            });
-            header.setOnTouchListener((v, event) -> {
-                switch (event.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        lastX[0] = event.getRawX();
-                        return false;
-                    case MotionEvent.ACTION_MOVE:
-                        if (dragging[0] == null) {
-                            lastX[0] = event.getRawX();
-                            return false;
-                        }
-                        {
-                            float dx = event.getRawX() - downX[0];
-                            c.setTranslationX(dx);
-                            float step = cardWidth + cardGap;
-                            int target = Math.round((dragFrom[0] * step + dx) / step);
-                            target = Math.max(0, Math.min(rows.length() - 1, target));
-                            if (target != dragTarget[0]) {
-                                dragTarget[0] = target;
-                                for (int k = 0; k < track.getChildCount(); k++) {
-                                    View other = track.getChildAt(k);
-                                    if (other == c) continue;
-                                    float shift = 0;
-                                    if (dragFrom[0] < target && k > dragFrom[0] && k <= target)
-                                        shift = -step;
-                                    else if (dragFrom[0] > target && k >= target && k < dragFrom[0])
-                                        shift = step;
-                                    other.animate().translationX(shift).setDuration(180).start();
-                                }
-                            }
-                            lastX[0] = event.getRawX();
-                            return true;
-                        }
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        if (dragging[0] == null) return false;
-                        {
-                            int target = dragTarget[0];
-                            if (target != dragFrom[0]) {
-                                JSONArray reordered = reorder(rows, dragFrom[0], target);
-                                while (rows.length() > 0) rows.remove(0);
-                                for (int k = 0; k < reordered.length(); k++)
-                                    rows.put(reordered.opt(k));
-                                store.save("plan", plan);
-                            }
-                            dragging[0] = null;
-                            header.requestDisallowInterceptTouchEvent(false);
-                            activity.openPlan(plan);
-                            return true;
-                        }
-                }
-                return false;
-            });
+        if (rows.length() > 0) {
+            ExercisePager pager = new ExercisePager(activity, rows.length(), (page, index) ->
+                    renderPlanCard(page, plan, rows, index, history, progress, refreshBudget));
+            pager.attach(content, this, "plan_exercise", activity.planPage, index -> activity.planPage = index);
         }
         primaryButton(content, s("start_plan"), () -> start(plan));
+    }
+
+    private void renderPlanCard(LinearLayout page, JSONObject plan, JSONArray rows, int index,
+            JSONArray history, ProgressScreen progress, Runnable refreshBudget) {
+        JSONObject row = rows.optJSONObject(index);
+        LinearLayout c = activity.column();
+        c.setBackground(UiKit.cardSurface(activity));
+        page.addView(c, new LinearLayout.LayoutParams(-1, -2));
+        View thumbnail =
+                exerciseThumbnail(row.optString("exerciseId"), activity.exerciseName(row));
+        if (thumbnail != null) {
+            c.addView(
+                    thumbnail,
+                    new LinearLayout.LayoutParams(-1, activity.dp(PLAN_THUMBNAIL_HEIGHT_DP)));
+        }
+        LinearLayout header = pane(c);
+        text(header, activity.exerciseName(row), 18);
+        if (Catalog.builtIn(row.optString("exerciseId")) < 0)
+            text(header, equipmentText(row.optString("exerciseId")), 14);
+        LinearLayout sliders = pane(c);
+        LinearLayout details = pane(c);
+        LinearLayout confirmation = pane(c);
+        Runnable refreshDetails =
+                () -> {
+                    details.removeAllViews();
+                    if (row.has("reason")
+                            || row.has("reasonCode")
+                            || row.optBoolean("userConfirmed"))
+                        text(details, activity.reason(row), 14);
+                    progress.planAdvice(plan, index, details, history);
+                    confirmation.setVisibility(
+                            PlanEdits.needsConfirmation(plan, row) ? View.VISIBLE : View.GONE);
+                };
+        Runnable refresh =
+                () -> {
+                    refreshBudget.run();
+                    refreshDetails.run();
+                };
+        prescriptionSlider(sliders, plan, row, "weight", "weight_label", 0, 100, refresh);
+        prescriptionSlider(sliders, plan, row, "sets", "sets_label", 1, 10, refresh);
+        prescriptionSlider(sliders, plan, row, "reps", "reps_label", 1, 20, refresh);
+        if (PlanEdits.needsConfirmation(plan, row)) {
+            text(confirmation, s("confirm_weight_hint"), 14);
+            button(
+                    confirmation,
+                    s("confirm"),
+                    () -> {
+                        updatePrescription(plan, row, "weight", row.optDouble("weight"));
+                        refresh.run();
+                    });
+        }
+        refreshDetails.run();
+        LinearLayout rowActions = new LinearLayout(activity);
+        rowActions.setOrientation(LinearLayout.HORIZONTAL);
+        rowActions.setGravity(Gravity.CENTER);
+        c.addView(rowActions, new LinearLayout.LayoutParams(-1, -2));
+        TextView prev = actionButton(rowActions, s("move_left"));
+        prev.setEnabled(index > 0);
+        prev.setAlpha(index > 0 ? 1f : 0.35f);
+        prev.setOnClickListener(v -> moveRow(rows, plan, index, index - 1));
+        TextView remove = dangerActionButton(rowActions, s("remove_short"));
+        remove.setOnClickListener(v -> {
+            rows.remove(index);
+            store.save("plan", plan);
+            activity.openPlan(plan, Math.max(0, Math.min(index, rows.length() - 1)));
+        });
+        TextView next = actionButton(rowActions, s("move_right"));
+        next.setEnabled(index < rows.length() - 1);
+        next.setAlpha(index < rows.length() - 1 ? 1f : 0.35f);
+        next.setOnClickListener(v -> moveRow(rows, plan, index, index + 1));
+        // Only a long press on the title starts reordering; ordinary swipes belong to the pager.
+        final boolean[] dragging = {false};
+        final float[] downX = {0};
+        header.setOnLongClickListener(v -> {
+            if (rows.length() < 2) return false;
+            dragging[0] = true;
+            header.requestDisallowInterceptTouchEvent(true);
+            return true;
+        });
+        header.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) downX[0] = event.getRawX();
+            if (!dragging[0]) return false;
+            float dx = event.getRawX() - downX[0];
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_MOVE:
+                    header.setTranslationX(dx);
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging[0] = false;
+                    header.setTranslationX(0);
+                    header.requestDisallowInterceptTouchEvent(false);
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > activity.dp(48))
+                        moveRow(rows, plan, index, index + (dx > 0 ? 1 : -1));
+                    break;
+            }
+            return true;
+        });
     }
 
     private static JSONArray reorder(JSONArray rows, int from, int to) {
@@ -976,7 +926,7 @@ final class TrainingScreen extends Screen {
         while (rows.length() > 0) rows.remove(0);
         for (int k = 0; k < reordered.length(); k++) rows.put(reordered.opt(k));
         store.save("plan", plan);
-        activity.openPlan(plan);
+        activity.openPlan(plan, to);
     }
 
     void start(JSONObject plan) {
@@ -993,7 +943,7 @@ final class TrainingScreen extends Screen {
         for (int i = 0; i < prescriptions.length(); i++)
             if (PlanEdits.needsConfirmation(plan, prescriptions.optJSONObject(i))) {
                 toast(s("confirm_weight_before_start"));
-                activity.openPlan(plan);
+                activity.openPlan(plan, i);
                 return;
             }
         JSONObject session = copy(plan);
@@ -1638,15 +1588,27 @@ final class TrainingScreen extends Screen {
                             throw new IllegalArgumentException(s("replace_no_candidates"));
                         String[] names = new String[options.size()];
                         for (int i = 0; i < names.length; i++)
-                            names[i] =
-                                    activity.exerciseName(options.get(i))
-                                            + "\n"
-                                            + equipmentText(options.get(i).optString("id"));
+                            names[i] = activity.exerciseName(options.get(i));
+                        ArrayAdapter<String> adapter =
+                                new ArrayAdapter<String>(
+                                        activity, R.layout.replacement_option, android.R.id.text1, names) {
+                                    @Override
+                                    public View getView(int position, View recycled, ViewGroup parent) {
+                                        View row = super.getView(position, recycled, parent);
+                                        TextView equipmentLabel = row.findViewById(android.R.id.text2);
+                                        equipmentLabel.setText(equipmentText(options.get(position).optString("id")));
+                                        if (recycled == null) {
+                                            View surface = row.findViewById(R.id.replacement_surface);
+                                            surface.setBackground(UiKit.box(activity, UiKit.SURFACE, UiKit.BORDER_STRONG, 16));
+                                        }
+                                        return row;
+                                    }
+                                };
                         activity.activeDialog =
                                 new AlertDialog.Builder(activity)
                                         .setTitle(s("choose_replacement"))
-                                        .setItems(
-                                                names,
+                                        .setAdapter(
+                                                adapter,
                                                 (d, index) ->
                                                         replacementSettings(
                                                                 session,

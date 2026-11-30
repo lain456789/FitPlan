@@ -3,6 +3,10 @@ package com.example.fitplan;
 final class TextResources {
     static int id(String key) {
         switch (key) {
+            case "history_duration_value":
+                return R.string.history_duration_value;
+            case "history_duration_missing":
+                return R.string.history_duration_missing;
             case "specific_muscle":
                 return R.string.specific_muscle;
             case "part_only":

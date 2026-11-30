@@ -166,7 +166,7 @@ final class RecordsScreen extends Screen {
         UiKit.badge(
                 activity,
                 badges,
-                num(volume(session)) + " " + s("volume_unit"),
+                historyDuration(session),
                 UiKit.RING_EXERCISE);
         if ("manual".equals(session.optString("recordSource"))) {
             UiKit.badge(activity, badges, s("manual_source"), UiKit.RING_STAND);
@@ -199,6 +199,16 @@ final class RecordsScreen extends Screen {
                                     store.delete(session.optString("id"));
                                     refreshAtCurrentPosition("history");
                                 }));
+    }
+
+    private String historyDuration(JSONObject session) {
+        long started = session.optLong("started");
+        long finished = session.optLong("finished");
+        boolean manual = "manual".equals(session.optString("recordSource"));
+        if (!session.optBoolean("durationKnown", !manual) || started <= 0 || finished < started)
+            return s("history_duration_missing");
+        return s("history_duration_value",
+                android.text.format.DateUtils.formatElapsedTime((finished - started) / 1000));
     }
 
     private void chooseDateFilter() {

@@ -586,4 +586,6 @@
     <string name="profile_ai_key_missing">未配置 API Key</string>
     <string name="profile_ai_key_builtin">使用默认内置 Key</string>
     <string name="profile_ai_key_custom">自定义 Key · %1$s</string>
+    <string name="history_duration_value">时长 %1$s</string>
+    <string name="history_duration_missing">时长未记录</string>
 </resources>

@@ -64,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     Store store;
     LinearLayout content;
     android.app.AlertDialog activeDialog;
+    int planPage;
     String page = "home", detailId = "", metric = "sessions", exerciseId = "";
     String progressReturn = "history", manualReturn = "history";
     long selectedWeek;
@@ -158,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
         if (state != null) {
             page = state.getString("page", "home");
             detailId = state.getString("detail", "");
+            planPage = state.getInt("planPage", 0);
             workoutSessionId = state.getString("workoutSessionId", "");
             workoutExerciseIndex = state.getInt("workoutExerciseIndex");
             progressReturn = state.getString("progressReturn", "history");
@@ -228,6 +230,7 @@ public class MainActivity extends AppCompatActivity {
         state.putString("workoutSessionId", workoutSessionId);
         state.putInt("workoutExerciseIndex", workoutExerciseIndex);
         state.putString("detail", detailId);
+        state.putInt("planPage", planPage);
         state.putString("progressReturn", progressReturn);
         state.putString("manualReturn", manualReturn);
         state.putLong("week", selectedWeek);
@@ -570,6 +573,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     void openPlan(JSONObject plan) {
+        openPlan(plan, 0);
+    }
+
+    void openPlan(JSONObject plan, int index) {
+        planPage = index;
         detailId = plan.optString("id");
         show("planDetail");
     }

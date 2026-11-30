@@ -586,4 +586,6 @@
     <string name="profile_ai_key_missing">No API key set</string>
     <string name="profile_ai_key_builtin">Built-in default key</string>
     <string name="profile_ai_key_custom">Custom · %1$s</string>
+    <string name="history_duration_value">Duration %1$s</string>
+    <string name="history_duration_missing">Duration not recorded</string>
 </resources>
