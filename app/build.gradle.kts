@@ -59,15 +59,6 @@ android {
         buildConfig = true
     }
 
-    sourceSets {
-        listOf("debug", "release").forEach { variant ->
-            named(variant) {
-                java.directories.add("src/standard/java")
-                res.directories.add("src/standard/res")
-            }
-        }
-    }
-
     buildTypes {
         create("demo") {
             initWith(getByName("debug"))

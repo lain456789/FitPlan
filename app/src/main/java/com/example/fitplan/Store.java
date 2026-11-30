@@ -274,15 +274,12 @@ final class Store extends SQLiteOpenHelper {
         }
     }
 
-    void installRecordingData(String marker, String id, JSONArray exercise, JSONArray history) {
+    void installRecordingData(String marker, String id, JSONArray history) throws org.json.JSONException {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
             if (first(marker) != null) return;
-            for (int i = 0; i < exercise.length(); i++)
-                save("exercise", exercise.optJSONObject(i));
-            for (int i = 0; i < history.length(); i++)
-                save("history", history.optJSONObject(i));
+            for (int i = 0; i < history.length(); i++) save("history", history.getJSONObject(i));
             save(marker, object("id", id));
             db.setTransactionSuccessful();
         } finally {
