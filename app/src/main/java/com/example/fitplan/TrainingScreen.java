@@ -1030,6 +1030,7 @@ final class TrainingScreen extends Screen {
         if (Catalog.builtIn(exerciseId) < 0) text(details, equipmentText(exerciseId), 14);
         int targetSets = row.optInt("sets");
         int pending = WorkoutAdjustments.pendingRow(row);
+        int nextSet = WorkoutAdjustments.firstPendingSet(row);
         boolean adjusted = row.optBoolean("pendingEdited");
         JSONArray logs = row.optJSONArray("logs");
         if (adjusted && pending > 0) {
@@ -1056,7 +1057,7 @@ final class TrainingScreen extends Screen {
                 JSONObject log = logs.optJSONObject(i);
                 if (log == null) continue;
                 if (log.optBoolean("done")) recordedSets++;
-                else if (log.optBoolean("skipped") && "user".equals(log.optString("skipReason"))) {
+                else if (WorkoutAdjustments.isUserSkippedSet(log)) {
                     skippedSets++;
                     skipReason = TrainingFeedback.reason(log, session);
                 }
@@ -1078,6 +1079,13 @@ final class TrainingScreen extends Screen {
             LinearLayout.LayoutParams adjustParams = new LinearLayout.LayoutParams(0, -2, 1);
             adjustParams.setMarginStart(activity.dp(8));
             adjust.setLayoutParams(adjustParams);
+            editButton(
+                    card,
+                    s("record_set", nextSet + 1),
+                    () -> {
+                        if (!restInProgress(session))
+                            new SetEntryDialog(activity).edit(session, rowIndex, nextSet, true);
+                    });
         } else if (row.optBoolean("retired")) {
             text(details, s("replacement_retired"), 14);
         } else if (skippedSets > 0) {
@@ -1089,6 +1097,9 @@ final class TrainingScreen extends Screen {
             TextView statusLabel = text(details, s(status), 14);
             if (completed) statusLabel.setTextColor(MainActivity.ACCENT);
         }
+        if (skippedSets > 0 && !row.optBoolean("retired"))
+            button(card, s("restore_skipped_sets"), () -> restoreSkippedSets(session, rowIndex));
+        reviewRecordedSets(session, rowIndex, card);
         if ((adjusted || row.optBoolean("retired") || skippedSets > 0) && logs != null) {
             for (int i = 0; i < logs.length(); i++) {
                 JSONObject log = logs.optJSONObject(i);
@@ -1102,11 +1113,14 @@ final class TrainingScreen extends Screen {
         }
     }
 
+    private boolean restInProgress(JSONObject session) {
+        if (System.currentTimeMillis() >= session.optLong("restUntil")) return false;
+        toast(s("rest_in_progress"));
+        return true;
+    }
+
     private void completeNextSet(JSONObject session, int rowIndex) {
-        if (System.currentTimeMillis() < session.optLong("restUntil")) {
-            toast(s("rest_in_progress"));
-            return;
-        }
+        if (restInProgress(session)) return;
         JSONObject row = session.optJSONArray("rows").optJSONObject(rowIndex);
         JSONArray logs = row.optJSONArray("logs");
         int logIndex = WorkoutAdjustments.firstPendingSet(row);
@@ -1127,24 +1141,24 @@ final class TrainingScreen extends Screen {
                             "appropriate",
                             "none",
                             System.currentTimeMillis());
-            int pending = WorkoutAdjustments.pending(updated);
-            if (pending > 0) {
-                put(updated, "restUntil", System.currentTimeMillis() + restSeconds() * 1000L);
-            }
-            store.saveSessionEdit("active", session, updated, false);
-            if (pending == 0) {
-                refreshAtCurrentPosition("workout");
-                finishWorkout(updated);
-                return;
-            }
+            saveWorkoutSet(session, updated, true);
         } catch (TrainingFeedback.Invalid e) {
             toast(s(e.key));
         } catch (Store.StaleWorkout e) {
             toast(s("feedback_stale"));
             show("workout");
-            return;
+        } catch (SQLiteException e) {
+            toast(s("feedback_save_error"));
         }
+    }
+
+    void saveWorkoutSet(JSONObject session, JSONObject updated, boolean performedPendingSet) {
+        int pending = WorkoutAdjustments.pending(updated);
+        if (performedPendingSet && pending > 0)
+            put(updated, "restUntil", System.currentTimeMillis() + restSeconds() * 1000L);
+        store.saveSessionEdit("active", session, updated, false);
         refreshAtCurrentPosition("workout");
+        if (pending == 0 && WorkoutAdjustments.pending(session) > 0) finishWorkout(updated);
     }
 
     void workout() {
@@ -1539,6 +1553,16 @@ final class TrainingScreen extends Screen {
             text(parent, s("skip_reason_value", s("cause_" + reason)), 14);
     }
 
+    private void restoreSkippedSets(JSONObject session, int rowIndex) {
+        try {
+            showAdjustmentPreview(
+                    WorkoutAdjustments.restoreSkipped(
+                            session, rowIndex, System.currentTimeMillis()));
+        } catch (WorkoutAdjustments.Invalid e) {
+            toast(s(e.key));
+        }
+    }
+
     private void editPendingSets(JSONObject session, int rowIndex) {
         JSONObject row = session.optJSONArray("rows").optJSONObject(rowIndex);
         int first = WorkoutAdjustments.firstPendingSet(row);
@@ -1742,6 +1766,14 @@ final class TrainingScreen extends Screen {
                         s("skip_sets_change", activity.exerciseName(change), change.optInt("sets")),
                         16);
                 showSkipReason(parent, change.optString("reason", "unknown"));
+            } else if (type.equals("restore")) {
+                text(
+                        parent,
+                        s(
+                                "restore_sets_change",
+                                activity.exerciseName(change),
+                                change.optInt("sets")),
+                        16);
             } else {
                 JSONObject target =
                         object(
@@ -1827,7 +1859,9 @@ final class TrainingScreen extends Screen {
                                                         ? "set_adjustment_audit"
                                                         : type.equals("skip")
                                                                 ? "skip_sets_audit"
-                                                                : "equipment_audit",
+                                                                : type.equals("restore")
+                                                                        ? "restore_sets_audit"
+                                                                        : "equipment_audit",
                                                 date(event.optLong("at"))),
                                 16);
                         describeChanges(all, type, event.optJSONArray("changes"));

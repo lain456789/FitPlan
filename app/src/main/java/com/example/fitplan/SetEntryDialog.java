@@ -1,7 +1,5 @@
 package com.example.fitplan;
 
-import static com.example.fitplan.Store.put;
-
 import android.content.res.ColorStateList;
 import android.database.sqlite.SQLiteException;
 import android.text.Editable;
@@ -145,12 +143,16 @@ final class SetEntryDialog extends Screen {
                                         effort[0],
                                         TrainingFeedback.REASONS[reason.getSelectedItemPosition()],
                                         System.currentTimeMillis());
-                        if (active && done.isChecked())
-                            put(updated, "restUntil", System.currentTimeMillis() + 60000);
-                        store.saveSessionEdit(
-                                active ? "active" : "history", session, updated, false);
-                        if (active) refreshAtCurrentPosition("workout");
-                        else activity.openHistory(updated);
+                        if (active) {
+                            new TrainingScreen(activity)
+                                    .saveWorkoutSet(
+                                            session,
+                                            updated,
+                                            WorkoutAdjustments.isPending(log) && done.isChecked());
+                        } else {
+                            store.saveSessionEdit("history", session, updated, false);
+                            activity.openHistory(updated);
+                        }
                     } catch (TrainingFeedback.Invalid e) {
                         throw new IllegalArgumentException(s(e.key));
                     } catch (Store.StaleWorkout e) {

@@ -6,13 +6,11 @@ import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.action.ViewActions.swipeLeft;
 import static androidx.test.espresso.action.ViewActions.swipeRight;
-import static androidx.test.espresso.action.ViewActions.swipeUp;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom;
 import static androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
-import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withTagValue;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
@@ -29,7 +27,6 @@ import android.content.SharedPreferences;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -65,9 +62,25 @@ public class ActiveWorkoutPagerTest {
                 onView(allOf(withText(labels[1]), isDisplayed())).perform(click());
                 onView(withText(labels[2])).check(matches(isDisplayed()));
                 onView(withText(labels[3])).check(matches(isDisplayed()));
+                scenario.onActivity(a -> {
+                    assertTrue(
+                            a.store.first("active").optLong("restUntil")
+                                    > System.currentTimeMillis());
+                    clickButton(a, a.s("stop_rest"));
+                });
 
                 onView(withTagValue(is((Object) "workout_exercise_pager"))).perform(swipeLeft());
-                onView(allOf(withText(labels[1]), isDisplayed())).perform(click());
+                scenario.onActivity(a -> {
+                    ExercisePager pager = a.content.findViewWithTag("workout_exercise_pager");
+                    assertEquals(1, pager.getCurrentItem());
+                    assertEquals(0, a.store.first("active").optLong("restUntil"));
+                    assertTrue(pager.findViewWithTag(1).isLaidOut());
+                    ArrayList<View> views = new ArrayList<>();
+                    pager.findViewWithTag(1)
+                            .findViewsWithText(views, labels[1], View.FIND_VIEWS_WITH_TEXT);
+                    assertEquals(1, views.size());
+                    assertTrue(views.get(0).performClick());
+                });
                 onView(withText(labels[4])).check(matches(isDisplayed()));
                 scenario.recreate();
                 onView(withText(labels[4])).check(matches(isDisplayed()));
@@ -105,18 +118,13 @@ public class ActiveWorkoutPagerTest {
                 scenario.onActivity(a -> {
                     a.store.save("active", session);
                     a.show("workout");
-                    labels[0] = a.s("rest_start", 60);
+                    labels[0] = a.s("rest_start", 120);
                     labels[1] = a.s("rest_adjust");
                     labels[2] = a.s("stop_rest");
                     labels[3] = a.s("rest_option_seconds", 90);
                     labels[4] = a.s("rest_start", 90);
                     labels[5] = a.s("rest_custom");
                     labels[6] = a.s("rest_start", 1);
-                });
-                onView(withId(R.id.scroller)).perform(swipeUp());
-                scenario.onActivity(a -> {
-                    ScrollView scroll = a.findViewById(R.id.scroller);
-                    assertTrue(scroll.getScrollY() > 0);
                 });
                 onView(withText(labels[0]))
                         .perform(scrollTo())

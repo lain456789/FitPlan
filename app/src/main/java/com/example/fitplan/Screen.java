@@ -28,6 +28,7 @@ import com.bumptech.glide.request.target.ImageViewTarget;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
 import java.util.List;
 
 abstract class Screen {
@@ -599,22 +600,35 @@ abstract class Screen {
                             j + 1),
                     () -> new SetEntryDialog(activity).edit(session, rowIndex, index, active));
         }
-        if (active) {
-            java.util.ArrayList<Integer> recorded = new java.util.ArrayList<>();
-            java.util.ArrayList<String> labels = new java.util.ArrayList<>();
-            for (int j = 0; j < logs.length(); j++) {
-                JSONObject log = logs.optJSONObject(j);
-                if (!log.optBoolean("skipped")
-                        && (log.optBoolean("done") || log.optBoolean("resolved"))) {
-                    recorded.add(j);
-                    labels.add(s("edit_set", j + 1));
-                }
+        if (active) reviewRecordedSets(session, rowIndex, exerciseCard);
+        if (active && WorkoutAdjustments.pendingRow(row) > 0)
+            button(
+                    exerciseCard,
+                    s("replace_remaining"),
+                    () -> new TrainingScreen(activity).replaceRemaining(session, rowIndex));
+    }
+
+    void reviewRecordedSets(JSONObject session, int rowIndex, LinearLayout parent) {
+        JSONObject row = session.optJSONArray("rows").optJSONObject(rowIndex);
+        JSONArray logs = row.optJSONArray("logs");
+        if (logs == null) return;
+        List<Integer> recorded = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < logs.length(); i++) {
+            JSONObject log = logs.optJSONObject(i);
+            if (log != null
+                    && !log.optBoolean("skipped")
+                    && (log.optBoolean("done") || log.optBoolean("resolved"))) {
+                recorded.add(i);
+                labels.add(s("edit_set", i + 1));
             }
-            if (!recorded.isEmpty())
-                button(
-                        exerciseCard,
-                        s("review_recorded"),
-                        () ->
+        }
+        if (recorded.isEmpty()) return;
+        button(
+                parent,
+                s("review_recorded"),
+                () ->
+                        activity.activeDialog =
                                 new AlertDialog.Builder(activity)
                                         .setTitle(s("review_recorded"))
                                         .setItems(
@@ -626,13 +640,8 @@ abstract class Screen {
                                                                         rowIndex,
                                                                         recorded.get(which),
                                                                         true))
+                                        .setNegativeButton(s("cancel"), null)
                                         .show());
-        }
-        if (active && WorkoutAdjustments.pendingRow(row) > 0)
-            button(
-                    exerciseCard,
-                    s("replace_remaining"),
-                    () -> new TrainingScreen(activity).replaceRemaining(session, rowIndex));
     }
 
     private String validEffort(String value) {

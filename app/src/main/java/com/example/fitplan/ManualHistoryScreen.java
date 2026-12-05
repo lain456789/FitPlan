@@ -84,6 +84,11 @@ final class ManualHistoryScreen extends Screen {
                 deleteButton(actionRow, s("manual_discard"), false, this::confirmDiscardDraft);
         discard.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         Button save = primaryButton(actionRow, s("manual_save"), () -> save(draft));
+        int minimumTouchHeight = activity.dp(48);
+        discard.setMinimumHeight(minimumTouchHeight);
+        discard.setMinHeight(minimumTouchHeight);
+        save.setMinimumHeight(minimumTouchHeight);
+        save.setMinHeight(minimumTouchHeight);
         LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(0, -2, 1);
         saveParams.setMarginStart(activity.dp(8));
         save.setLayoutParams(saveParams);

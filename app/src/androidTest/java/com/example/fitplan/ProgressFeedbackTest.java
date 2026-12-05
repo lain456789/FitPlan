@@ -596,8 +596,9 @@ public class ProgressFeedbackTest {
         String before = plan.toString();
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(a -> a.openPlan(plan));
+            idle();
             scenario.onActivity(a -> {
-                a.openPlan(plan);
                 click(a, a.s("progress_adopt"));
             });
             idle();

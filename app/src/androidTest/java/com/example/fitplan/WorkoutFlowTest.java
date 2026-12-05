@@ -34,7 +34,10 @@ public class WorkoutFlowTest {
                 && ((root instanceof TextView
                                 && ((TextView) root).getText().toString().equals(label))
                         || label.equals(String.valueOf(root.getContentDescription())))
-                && (parentLabel == null || contains((View) root.getParent(), parentLabel)))
+                && (parentLabel == null
+                        || (root.getParent() != null
+                                && root.getParent().getParent() instanceof View
+                                && contains((View) root.getParent().getParent(), parentLabel))))
             return root;
         if (root instanceof ViewGroup)
             for (int i = 0; i < ((ViewGroup) root).getChildCount(); i++) {
@@ -112,8 +115,7 @@ public class WorkoutFlowTest {
             JSONObject active = store.first("active");
             assertNotNull(active);
             sessionId = active.optString("id");
-            click("记录第 1 组", null);
-            click("保存", null);
+            click("完成一组", null);
             assertTrue(
                     store.first("active")
                             .optJSONArray("rows")
@@ -121,7 +123,6 @@ public class WorkoutFlowTest {
                             .optJSONArray("logs")
                             .optJSONObject(0)
                             .optBoolean("done"));
-            click("结束并保存训练", null);
             click("确定", null);
             assertNull(store.first("active"));
             JSONObject history = store.first("history");

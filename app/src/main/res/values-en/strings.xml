@@ -236,6 +236,9 @@
     <string name="skip_reason_value">Reason · %1$s</string>
     <string name="skip_sets_change">%1$s · Skipped %2$d pending sets</string>
     <string name="skip_sets_audit">%1$s · Skipped remaining sets</string>
+    <string name="restore_skipped_sets">Restore skipped sets</string>
+    <string name="restore_sets_change">%1$s · Restored sets (%2$d)</string>
+    <string name="restore_sets_audit">%1$s · Restored skipped sets</string>
     <string name="set_user_skipped">Set %1$d · Skipped</string>
     <string name="pending_sets_label">Remaining sets</string>
     <string name="pending_prescription">%2$d remaining · %1$s kg × %3$d reps</string>

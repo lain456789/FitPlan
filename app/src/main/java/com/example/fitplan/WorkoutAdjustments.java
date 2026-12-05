@@ -70,6 +70,13 @@ final class WorkoutAdjustments {
         return !log.optBoolean("done") && !log.optBoolean("skipped") && !log.optBoolean("resolved");
     }
 
+    static boolean isUserSkippedSet(JSONObject log) {
+        return log.optBoolean("skipped")
+                && !log.optBoolean("done")
+                && !log.optBoolean("resolved")
+                && "user".equals(log.optString("skipReason"));
+    }
+
     static int pendingRow(JSONObject row) {
         int total = 0;
         JSONArray logs = row.optJSONArray("logs");
@@ -281,6 +288,36 @@ final class WorkoutAdjustments {
                                         reason));
         event(next, object("type", "skip", "changes", arrayCopy(changes)), now);
         return new Preview(session, next, "skip", changes, skipped, estimateSeconds(next, now));
+    }
+
+    static Preview restoreSkipped(JSONObject session, int rowIndex, long now) {
+        JSONObject next = prepare(session);
+        JSONObject row = next.optJSONArray("rows").optJSONObject(rowIndex);
+        if (row == null || row.optBoolean("retired")) throw new Invalid("adjust_invalid");
+        JSONArray logs = row.optJSONArray("logs");
+        int restored = 0;
+        int scheduled = 0;
+        for (int i = 0; i < logs.length(); i++) {
+            JSONObject log = logs.optJSONObject(i);
+            if (isUserSkippedSet(log)) {
+                log.remove("skipped");
+                log.remove("skipReason");
+                log.remove("incompleteReason");
+                restored++;
+            }
+            if (!log.optBoolean("skipped") || log.optBoolean("done")) scheduled++;
+        }
+        if (restored == 0 || scheduled > MAX_SETS) throw new Invalid("adjust_invalid");
+        put(row, "sets", scheduled);
+        JSONArray changes =
+                new JSONArray()
+                        .put(
+                                object(
+                                        "exerciseId", row.optString("exerciseId"),
+                                        "name", row.optString("name"),
+                                        "sets", restored));
+        event(next, object("type", "restore", "changes", arrayCopy(changes)), now);
+        return new Preview(session, next, "restore", changes, restored, estimateSeconds(next, now));
     }
 
     static String[] equipmentFor(JSONObject exercise) {

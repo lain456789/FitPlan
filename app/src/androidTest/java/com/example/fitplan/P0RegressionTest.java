@@ -269,30 +269,13 @@ public class P0RegressionTest {
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(a -> {
-                View original = find(a.content, "40");
-                android.widget.SeekBar slider =
-                        (android.widget.SeekBar) ((ViewGroup) original.getParent()).getChildAt(1);
-                assertEquals(200, slider.getMax()); // 0–100 kg in half-kilogram increments.
-                long now = android.os.SystemClock.uptimeMillis();
-                for (int action :
-                        new int[] {
-                            android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP
-                        }) {
-                    android.view.MotionEvent event =
-                            android.view.MotionEvent.obtain(
-                                    now,
-                                    now,
-                                    action,
-                                    slider.getPaddingLeft(),
-                                    slider.getHeight() / 2f,
-                                    0);
-                    slider.dispatchTouchEvent(event);
-                    event.recycle();
-                }
-                assertTrue(original.isAttachedToWindow());
-                assertEquals("0", ((TextView) original).getText().toString());
+                TextView weight = (TextView) find(a.content, "40");
+                assertNotNull(weight);
+                ViewGroup controls = (ViewGroup) weight.getParent();
+                assertTrue(controls.getChildAt(controls.indexOfChild(weight) - 1).performClick());
+                assertEquals("39.5", weight.getText().toString());
             });
-            for (String[] edit : new String[][] {{"0", "35"}, {"3", "2"}, {"10", "8"}}) {
+            for (String[] edit : new String[][] {{"39.5", "35"}, {"3", "2"}, {"10", "8"}}) {
                 scenario.onActivity(a -> click(a, edit[0]));
                 InstrumentationRegistry.getInstrumentation().waitForIdleSync();
                 scenario.onActivity(a -> {

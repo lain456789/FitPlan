@@ -17,6 +17,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -226,41 +227,79 @@ public class WorkoutAdjustmentTest {
     @Test
     public void reducingSetsProtectsRecordedSetsAndAllowsAnEmptyExerciseToRestart() {
         JSONObject session = fixture();
+        String sessionId = session.optString("id");
         String recorded = firstLog(session).toString();
+        String otherExercise =
+                session.optJSONArray("rows").optJSONObject(1).optJSONArray("logs").toString();
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
             scenario.onActivity(a -> a.show("workout"));
             idle();
             scenario.onActivity(a -> {
-                View timer = a.timerLabel;
-                View remove = findView(a.content, a.s("remove_set"));
-                android.widget.ScrollView scroll = a.findViewById(R.id.scroller);
-                scroll.scrollTo(0, a.dp(150));
-                int offset = scroll.getScrollY();
-                assertTrue(offset > 0);
-                click(a, a.s("add_set"));
-                assertTrue(remove == findView(a.content, a.s("remove_set")));
-                assertTrue(timer == a.timerLabel);
-                assertEquals(offset, scroll.getScrollY());
-                click(a, a.s("remove_set"));
-                assertTrue(remove == findView(a.content, a.s("remove_set")));
-                assertEquals(offset, scroll.getScrollY());
-                click(a, a.s("remove_set"));
-                click(a, a.s("remove_set"));
-                assertFalse(findView(a.content, a.s("remove_set")).isEnabled());
-                assertEquals(
-                        recorded, firstLog(find("active", session.optString("id"))).toString());
-                click(a, a.s("next_exercise"));
-                click(a, a.s("remove_set"));
-                click(a, a.s("remove_set"));
-                assertFalse(findView(a.content, a.s("remove_set")).isEnabled());
-                assertTrue(
-                        collect(a.content, TextView.class).stream()
-                                .anyMatch(v -> a.s("no_pending_sets").contentEquals(v.getText())));
-                click(a, a.s("add_set"));
-                assertTrue(findView(a.content, a.s("remove_set")).isEnabled());
-                assertNotNull(findView(a.content, a.s("record_set", 1)));
+                ExercisePager pager = a.content.findViewWithTag("workout_exercise_pager");
+                View firstPage = pager.findViewWithTag(0);
+                assertTrue(findView(firstPage, a.s("adjust_exercise")).performClick());
+                click(a, a.s("edit_pending_sets"));
             });
+            idle();
+            scenario.onActivity(a -> {
+                View editor = a.activeDialog.getWindow().getDecorView();
+                collect(editor, EditText.class).get(2).setText("1");
+                click(a, a.s("preview_adjustment"));
+            });
+            idle();
+            scenario.onActivity(a -> click(a, a.s("apply_adjustment")));
+            idle();
+            JSONObject reduced = find("active", sessionId);
+            assertEquals(recorded, firstLog(reduced).toString());
+            JSONObject row = reduced.optJSONArray("rows").optJSONObject(0);
+            assertEquals(1, WorkoutAdjustments.pendingRow(row));
+            assertEquals(
+                    "manual", row.optJSONArray("logs").optJSONObject(2).optString("skipReason"));
+
+            scenario.onActivity(a -> {
+                ExercisePager pager = a.content.findViewWithTag("workout_exercise_pager");
+                assertEquals(0, pager.getCurrentItem());
+                assertTrue(
+                        findView(pager.findViewWithTag(0), a.s("adjust_exercise")).performClick());
+                click(a, a.s("skip_remaining_sets"));
+            });
+            idle();
+            scenario.onActivity(a -> click(a, a.s("confirm_skip_sets")));
+            idle();
+            JSONObject skipped = find("active", sessionId);
+            assertEquals(
+                    0,
+                    WorkoutAdjustments.pendingRow(skipped.optJSONArray("rows").optJSONObject(0)));
+            scenario.onActivity(a -> click(a, a.s("restore_skipped_sets")));
+            idle();
+            scenario.onActivity(a -> click(a, a.s("cancel")));
+            assertEquals(skipped.toString(), find("active", sessionId).toString());
+
+            scenario.onActivity(a -> click(a, a.s("restore_skipped_sets")));
+            idle();
+            scenario.onActivity(a -> click(a, a.s("apply_adjustment")));
+            idle();
+            scenario.onActivity(a -> {
+                ExercisePager pager = a.content.findViewWithTag("workout_exercise_pager");
+                assertEquals(0, pager.getCurrentItem());
+                assertNotNull(findView(pager.findViewWithTag(0), a.s("record_set", 2)));
+                assertNull(findView(pager.findViewWithTag(0), a.s("restore_skipped_sets")));
+            });
+            JSONObject restored = find("active", sessionId);
+            assertEquals(recorded, firstLog(restored).toString());
+            assertEquals(
+                    otherExercise,
+                    restored.optJSONArray("rows").optJSONObject(1).optJSONArray("logs").toString());
+            JSONArray logs = restored.optJSONArray("rows").optJSONObject(0).optJSONArray("logs");
+            assertTrue(WorkoutAdjustments.isPending(logs.optJSONObject(1)));
+            assertFalse(logs.optJSONObject(1).has("skipReason"));
+            assertEquals(40, logs.optJSONObject(1).optDouble("weight"), 0);
+            assertEquals(10, logs.optJSONObject(1).optInt("reps"));
+            assertEquals("manual", logs.optJSONObject(2).optString("skipReason"));
+            assertEquals(
+                    "restore",
+                    restored.optJSONArray("adjustments").optJSONObject(2).optString("type"));
         }
     }
 

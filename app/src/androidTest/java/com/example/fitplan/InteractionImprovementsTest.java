@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -273,8 +274,9 @@ public class InteractionImprovementsTest {
         makeLatestHard();
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> activity.openPlan(plan));
+            idle();
             scenario.onActivity(activity -> {
-                activity.openPlan(plan);
                 assertNull(findView(activity.content, activity.s("progress_adopt")));
                 assertNotNull(findView(activity.content, activity.s("advice_repeat")));
             });
@@ -288,8 +290,9 @@ public class InteractionImprovementsTest {
         goodHistory();
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> activity.openPlan(plan));
+            idle();
             scenario.onActivity(activity -> {
-                activity.openPlan(plan);
                 assertNotNull(findView(activity.content, activity.s("progress_adopt")));
                 assertNotNull(findView(activity.content, activity.s("advice_optional_rep", 11)));
             });
@@ -307,8 +310,9 @@ public class InteractionImprovementsTest {
         for (JSONObject history : histories) database.delete(history.optString("id"));
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> activity.openPlan(plan));
+            idle();
             scenario.onActivity(activity -> {
-                activity.openPlan(plan);
                 assertNull(findView(activity.content, activity.s("progress_adopt")));
                 assertNotNull(findView(activity.content, activity.s("progress_status_no_data")));
             });
@@ -322,8 +326,9 @@ public class InteractionImprovementsTest {
         String before = plan.toString();
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity -> activity.openPlan(plan));
+            idle();
             scenario.onActivity(activity -> {
-                activity.openPlan(plan);
                 click(activity, activity.s("progress_adopt"));
             });
             idle();
@@ -398,6 +403,28 @@ public class InteractionImprovementsTest {
                 click(activity, activity.s("effort_appropriate"));
                 collect(dialog(activity), Spinner.class).get(0).setSelection(3);
                 click(activity, activity.s("save"));
+            });
+            idle();
+            long[] restUntil = new long[1];
+            scenario.onActivity(activity -> {
+                restUntil[0] = activity.store.first("active").optLong("restUntil");
+                assertTrue(restUntil[0] > System.currentTimeMillis());
+                click(activity, activity.s("review_recorded"));
+            });
+            idle();
+            scenario.onActivity(activity -> {
+                ListView recorded = activity.activeDialog.getListView();
+                assertEquals(2, recorded.getCount());
+                assertTrue(
+                        recorded.performItemClick(
+                                recorded.getChildAt(1), 1, recorded.getItemIdAtPosition(1)));
+            });
+            idle();
+            scenario.onActivity(activity -> {
+                assertEquals(
+                        "9", collect(dialog(activity), EditText.class).get(1).getText().toString());
+                click(activity, activity.s("save"));
+                assertEquals(restUntil[0], activity.store.first("active").optLong("restUntil"));
             });
         }
         JSONObject saved = find("active", session.optString("id"));
@@ -546,7 +573,7 @@ public class InteractionImprovementsTest {
                 assertNull(new DailyPlanScreen(activity).todayCheck());
                 collect(activity.content, CheckBox.class).get(0).setChecked(true);
                 collect(activity.content, EditText.class).get(0).setText("35");
-                collect(activity.content, Spinner.class).get(1).setSelection(2);
+                click(activity, activity.s("poor"));
                 click(activity, activity.s("generate"));
                 assertEquals("planDetail", activity.page);
                 assertEquals(View.GONE, activity.findViewById(R.id.page_actions).getVisibility());

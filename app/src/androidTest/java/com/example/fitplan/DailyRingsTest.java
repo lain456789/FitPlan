@@ -206,14 +206,12 @@ public class DailyRingsTest {
                     ready(scenario);
                     scenario.onActivity(a -> {
                         TextView goal = a.content.findViewWithTag("today_sets_target");
-                        assertEquals(
-                                a.s("ring_goal", "6", a.s("ring_sets_unit"), a.num(4.0 / 6 * 100)),
-                                goal.getText().toString());
+                        assertEquals(" / 6 " + a.s("ring_sets_unit"), goal.getText().toString());
                         TextView exercises = a.content.findViewWithTag("today_exercises");
                         assertEquals("1", exercises.getText().toString());
                         TextView exerciseGoal = a.content.findViewWithTag("today_exercises_target");
                         assertEquals(
-                                a.s("ring_goal", "2", a.s("ring_exercises_unit"), "50"),
+                                " / 2 " + a.s("ring_exercises_unit"),
                                 exerciseGoal.getText().toString());
                         assertTrue(a.content.findViewWithTag("today_volume") == null);
                         ActivityRingsView rings = a.content.findViewWithTag("today_rings");
@@ -231,9 +229,7 @@ public class DailyRingsTest {
                 ready(scenario);
                 scenario.onActivity(a -> {
                     TextView goal = a.content.findViewWithTag("today_sets_target");
-                    assertEquals(
-                            a.s("ring_goal", "8", a.s("ring_sets_unit"), "50"),
-                            goal.getText().toString());
+                    assertEquals(" / 8 " + a.s("ring_sets_unit"), goal.getText().toString());
                     a.content.findViewWithTag("ring_plan_action").performClick();
                     assertEquals("planDetail", a.page);
                     assertEquals(before, a.find("history", history.optString("id")).toString());
@@ -243,7 +239,7 @@ public class DailyRingsTest {
                 ready(scenario);
                 scenario.onActivity(a -> {
                     TextView goal = a.content.findViewWithTag("today_sets_target");
-                    assertEquals(a.s("ring_no_target"), goal.getText().toString());
+                    assertEquals(" " + a.s("ring_sets_unit"), goal.getText().toString());
                 });
                 screenshot(context, "exercise-rings-no-target");
             } finally {

@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -214,7 +215,7 @@ public class V2BehaviorTest {
                                                 "weight",
                                                 20,
                                                 "sets",
-                                                1,
+                                                2,
                                                 "reps",
                                                 10,
                                                 "reason",
@@ -227,16 +228,17 @@ public class V2BehaviorTest {
             scenario.onActivity(a -> {
                 a.setLanguage("en");
                 a.openPlan(plan);
+            });
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(a -> {
                 assertNotNull(find(a.content, "Barbell bench press"));
                 click(a, "Start this plan");
                 JSONObject active = database.first("active");
                 assertNotNull(active);
                 activeId[0] = active.optString("id");
                 ids.add(activeId[0]);
-                click(a, "Record set 1");
+                click(a, a.s("complete_set"));
             });
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
-            scenario.onActivity(a -> click(a, "Save"));
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(a -> {
                 rest[0] = database.first("active").optLong("restUntil");
@@ -245,7 +247,8 @@ public class V2BehaviorTest {
                 assertEquals("workout", a.page);
                 assertEquals(rest[0], database.first("active").optLong("restUntil"));
                 a.setLanguage("en");
-                click(a, "Finish and save workout");
+                click(a, a.s("stop_rest"));
+                click(a, a.s("complete_set"));
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(a -> click(a, "Confirm"));
@@ -333,6 +336,9 @@ public class V2BehaviorTest {
                 assertEquals("home", a.page);
                 assertNotNull(find(a.content, "Eight-week trend"));
                 a.show("library");
+                RadioButton byName = (RadioButton) find(a.content, a.s("browse_name"));
+                assertNotNull(byName);
+                byName.setChecked(true);
                 assertNotNull(find(a.content, "Barbell bench press"));
             });
             screenshot("library-en");

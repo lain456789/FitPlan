@@ -12,7 +12,6 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
-import android.widget.Spinner;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -66,18 +65,6 @@ public class ReportSectionsTest {
         assertEquals(
                 a.s(expanded ? "collapse_section" : "expand_section", a.s(key)),
                 view(a, "toggle", key).getContentDescription());
-    }
-
-    private <T extends View> T findType(View root, Class<T> type) {
-        if (type.isInstance(root)) return type.cast(root);
-        if (root instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                T found = findType(group.getChildAt(i), type);
-                if (found != null) return found;
-            }
-        }
-        return null;
     }
 
     private View findText(View root, String label) {
@@ -160,32 +147,34 @@ public class ReportSectionsTest {
         try (ActivityScenario<MainActivity> scenario =
                 ActivityScenario.launch(MainActivity.class)) {
             ready(scenario, null);
-            Spinner[] spinner = new Spinner[1];
+            View[] metric = new View[1];
             View[] old = new View[1];
             scenario.onActivity(a -> {
                 view(a, "arrow", "eight_weeks").performClick();
-                spinner[0] = findType(view(a, "body", "eight_weeks"), Spinner.class);
-                assertNotNull(spinner[0]);
-                spinner[0].setSelection(2);
+                metric[0] = findText(view(a, "body", "eight_weeks"), a.s("total_volume"));
+                assertNotNull(metric[0]);
+                assertTrue(metric[0].performClick());
             });
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(a -> {
                 assertEquals("total_volume", a.metric);
                 view(a, "arrow", "eight_weeks").performClick();
                 view(a, "arrow", "eight_weeks").performClick();
-                assertSame(spinner[0], findType(view(a, "body", "eight_weeks"), Spinner.class));
-                assertEquals(2, spinner[0].getSelectedItemPosition());
+                assertSame(
+                        metric[0], findText(view(a, "body", "eight_weeks"), a.s("total_volume")));
+                assertTrue(metric[0].isSelected());
                 old[0] = report(a);
-                findText(a.content, a.s("previous_week")).performClick();
+                java.util.ArrayList<View> previous = new java.util.ArrayList<>();
+                a.content.findViewsWithText(
+                        previous, a.s("previous_week"), View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+                assertTrue(previous.get(0).performClick());
             });
             ready(scenario, old[0]);
             scenario.onActivity(a -> {
                 state(a, "eight_weeks", true);
                 state(a, "daily_chart", false);
-                assertEquals(
-                        2,
-                        findType(view(a, "body", "eight_weeks"), Spinner.class)
-                                .getSelectedItemPosition());
+                assertTrue(
+                        findText(view(a, "body", "eight_weeks"), a.s("total_volume")).isSelected());
                 old[0] = report(a);
                 a.setLanguage("en");
             });

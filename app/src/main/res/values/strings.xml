@@ -237,6 +237,9 @@
     <string name="skip_reason_value">跳过原因 · %1$s</string>
     <string name="skip_sets_change">%1$s · 跳过了 %2$d 个待训练组</string>
     <string name="skip_sets_audit">%1$s · 跳过剩余组</string>
+    <string name="restore_skipped_sets">恢复已跳过的组</string>
+    <string name="restore_sets_change">%1$s · 恢复 %2$d 个待训练组</string>
+    <string name="restore_sets_audit">%1$s · 恢复已跳过的组</string>
     <string name="set_user_skipped">第 %1$d 组 · 已跳过</string>
     <string name="pending_sets_label">剩余组数</string>
     <string name="pending_prescription">待训练 %2$d 组 · %1$s kg × %3$d 次</string>

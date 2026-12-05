@@ -678,6 +678,12 @@ final class TextResources {
                 return R.string.skip_sets_change;
             case "skip_sets_audit":
                 return R.string.skip_sets_audit;
+            case "restore_skipped_sets":
+                return R.string.restore_skipped_sets;
+            case "restore_sets_change":
+                return R.string.restore_sets_change;
+            case "restore_sets_audit":
+                return R.string.restore_sets_audit;
             case "set_user_skipped":
                 return R.string.set_user_skipped;
             case "pending_sets_label":

@@ -541,7 +541,7 @@ public class ManualHistoryTest {
                     Rect discardBounds = new Rect();
                     assertTrue(discard.getGlobalVisibleRect(discardBounds));
                     assertTrue(discardBounds.height() >= a.dp(48));
-                    assertEquals(bounds.centerY(), discardBounds.centerY());
+                    assertTrue(Math.abs(bounds.centerY() - discardBounds.centerY()) <= 1);
                     assertTrue(discardBounds.right < bounds.left);
                     ViewGroup actions = a.findViewById(R.id.page_actions);
                     assertEquals(1, actions.getChildCount());

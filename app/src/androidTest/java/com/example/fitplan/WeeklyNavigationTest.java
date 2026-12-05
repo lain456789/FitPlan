@@ -28,6 +28,8 @@ import java.util.TimeZone;
 @RunWith(AndroidJUnit4.class)
 public class WeeklyNavigationTest {
     private View find(View root, String text) {
+        if (root.getContentDescription() != null
+                && text.contentEquals(root.getContentDescription())) return root;
         if (root instanceof TextView && text.contentEquals(((TextView) root).getText()))
             return root;
         if (root instanceof ViewGroup) {
@@ -48,7 +50,7 @@ public class WeeklyNavigationTest {
     private String range(MainActivity a, long week) {
         DateFormat format = DateFormat.getDateInstance(DateFormat.MEDIUM, a.locale());
         return format.format(new Date(week))
-                + " — "
+                + " – "
                 + format.format(new Date(ReportEngine.shiftDays(week, 6, TimeZone.getDefault())));
     }
 
@@ -78,7 +80,7 @@ public class WeeklyNavigationTest {
     }
 
     private void click(MainActivity a, String key) {
-        View button = find(a.content, a.s(key));
+        View button = find(a.content, (key.equals("back_current") ? "← " : "") + a.s(key));
         assertNotNull(key, button);
         assertTrue(key, button.isEnabled());
         assertTrue(key, button.performClick());
@@ -162,7 +164,8 @@ public class WeeklyNavigationTest {
                 }
                 scenario.onActivity(a -> {
                     assertFalse(find(a.content, a.s("next_week")).isEnabled());
-                    assertEquals(View.GONE, find(a.content, a.s("back_current")).getVisibility());
+                    assertEquals(
+                            View.GONE, find(a.content, "← " + a.s("back_current")).getVisibility());
                 });
             }
         } finally {
