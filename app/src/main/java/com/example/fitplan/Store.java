@@ -274,7 +274,8 @@ final class Store extends SQLiteOpenHelper {
         }
     }
 
-    void installRecordingData(String marker, String id, JSONArray history) throws org.json.JSONException {
+    void installRecordingData(String marker, String id, JSONArray history)
+            throws org.json.JSONException {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {

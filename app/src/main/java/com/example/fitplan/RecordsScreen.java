@@ -163,11 +163,7 @@ final class RecordsScreen extends Screen {
                 badges,
                 performedSets(session) + " " + s("ring_sets_unit"),
                 UiKit.RING_MOVE);
-        UiKit.badge(
-                activity,
-                badges,
-                historyDuration(session),
-                UiKit.RING_EXERCISE);
+        UiKit.badge(activity, badges, historyDuration(session), UiKit.RING_EXERCISE);
         if ("manual".equals(session.optString("recordSource"))) {
             UiKit.badge(activity, badges, s("manual_source"), UiKit.RING_STAND);
         }
@@ -207,7 +203,8 @@ final class RecordsScreen extends Screen {
         boolean manual = "manual".equals(session.optString("recordSource"));
         if (!session.optBoolean("durationKnown", !manual) || started <= 0 || finished < started)
             return s("history_duration_missing");
-        return s("history_duration_value",
+        return s(
+                "history_duration_value",
                 android.text.format.DateUtils.formatElapsedTime((finished - started) / 1000));
     }
 

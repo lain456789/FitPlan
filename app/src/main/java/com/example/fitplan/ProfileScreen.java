@@ -37,7 +37,7 @@ final class ProfileScreen extends Screen {
         renderLanguageCard();
         renderDefinitionsCard();
 
-        TextView ver = text(content, "FitPlan " + s("version"), 12);
+        TextView ver = text(content, "FitPlan " + s("version", BuildConfig.VERSION_NAME), 12);
         ver.setGravity(Gravity.CENTER);
         ver.setTextColor(MainActivity.MUTED);
     }

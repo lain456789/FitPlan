@@ -86,7 +86,7 @@ public final class WelcomeActivity extends AppCompatActivity {
         center.addView(tagline, tagLp);
 
         TextView version = new TextView(this);
-        version.setText(getString(R.string.version));
+        version.setText(getString(R.string.version, BuildConfig.VERSION_NAME));
         version.setTextSize(11);
         version.setTextColor(0xFF48484A);
         version.setLetterSpacing(0.08f);

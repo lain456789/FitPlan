@@ -636,21 +636,42 @@ final class TrainingScreen extends Screen {
         JSONArray rows = plan.optJSONArray("rows"), history = store.list("history");
         ProgressScreen progress = new ProgressScreen(activity);
         if (rows.length() > 0) {
-            ExercisePager pager = new ExercisePager(activity, rows.length(), (page, index) ->
-                    renderPlanCard(page, plan, rows, index, history, progress, refreshBudget));
-            pager.attach(content, this, "plan_exercise", activity.planPage, index -> activity.planPage = index);
+            ExercisePager pager =
+                    new ExercisePager(
+                            activity,
+                            rows.length(),
+                            (page, index) ->
+                                    renderPlanCard(
+                                            page,
+                                            plan,
+                                            rows,
+                                            index,
+                                            history,
+                                            progress,
+                                            refreshBudget));
+            pager.attach(
+                    content,
+                    this,
+                    "plan_exercise",
+                    activity.planPage,
+                    index -> activity.planPage = index);
         }
         primaryButton(content, s("start_plan"), () -> start(plan));
     }
 
-    private void renderPlanCard(LinearLayout page, JSONObject plan, JSONArray rows, int index,
-            JSONArray history, ProgressScreen progress, Runnable refreshBudget) {
+    private void renderPlanCard(
+            LinearLayout page,
+            JSONObject plan,
+            JSONArray rows,
+            int index,
+            JSONArray history,
+            ProgressScreen progress,
+            Runnable refreshBudget) {
         JSONObject row = rows.optJSONObject(index);
         LinearLayout c = activity.column();
         c.setBackground(UiKit.cardSurface(activity));
         page.addView(c, new LinearLayout.LayoutParams(-1, -2));
-        View thumbnail =
-                exerciseThumbnail(row.optString("exerciseId"), activity.exerciseName(row));
+        View thumbnail = exerciseThumbnail(row.optString("exerciseId"), activity.exerciseName(row));
         if (thumbnail != null) {
             c.addView(
                     thumbnail,
@@ -733,7 +754,8 @@ final class TrainingScreen extends Screen {
                     dragging[0] = false;
                     header.setTranslationX(0);
                     header.requestDisallowInterceptTouchEvent(false);
-                    if (event.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(dx) > activity.dp(48))
+                    if (event.getActionMasked() == MotionEvent.ACTION_UP
+                            && Math.abs(dx) > activity.dp(48))
                         moveRow(rows, plan, index, index + (dx > 0 ? 1 : -1));
                     break;
             }
@@ -1613,15 +1635,28 @@ final class TrainingScreen extends Screen {
                             names[i] = activity.exerciseName(options.get(i));
                         ArrayAdapter<String> adapter =
                                 new ArrayAdapter<String>(
-                                        activity, R.layout.replacement_option, android.R.id.text1, names) {
+                                        activity,
+                                        R.layout.replacement_option,
+                                        android.R.id.text1,
+                                        names) {
                                     @Override
-                                    public View getView(int position, View recycled, ViewGroup parent) {
+                                    public View getView(
+                                            int position, View recycled, ViewGroup parent) {
                                         View row = super.getView(position, recycled, parent);
-                                        TextView equipmentLabel = row.findViewById(android.R.id.text2);
-                                        equipmentLabel.setText(equipmentText(options.get(position).optString("id")));
+                                        TextView equipmentLabel =
+                                                row.findViewById(android.R.id.text2);
+                                        equipmentLabel.setText(
+                                                equipmentText(
+                                                        options.get(position).optString("id")));
                                         if (recycled == null) {
-                                            View surface = row.findViewById(R.id.replacement_surface);
-                                            surface.setBackground(UiKit.box(activity, UiKit.SURFACE, UiKit.BORDER_STRONG, 16));
+                                            View surface =
+                                                    row.findViewById(R.id.replacement_surface);
+                                            surface.setBackground(
+                                                    UiKit.box(
+                                                            activity,
+                                                            UiKit.SURFACE,
+                                                            UiKit.BORDER_STRONG,
+                                                            16));
                                         }
                                         return row;
                                     }
