@@ -4,14 +4,11 @@ FitPlan 是 CSI301 的 Android 训练计划与记录应用，适合想自己安�
 
 应用以 Java 实现，使用设备端 SQLite 保存训练数据。训练计划、动作库、训练记录、统计和规则建议均可离线使用。界面支持简体中文、英文与跟随系统语言。需要额外建议时，可以自行配置联网的 AI 教练。
 
-## 安装与选择版本
+## 安装 FitPlan v0.0.1
 
-| v0.0.1 安装包 | 适合谁 | 首次打开 |
-| --- | --- | --- |
-| [普通版 APK](downloads/FitPlan-v0.0.1-debug.apk?raw=true) | 想记录自己的训练 | 从空白训练历史开始，可直接生成计划或添加训练记录。 |
-| [演示版 APK](downloads/FitPlan-v0.0.1-demo.apk?raw=true) | 想快速浏览项目功能 | 自动导入 60 条训练记录，可直接查看历史、周报和表现分析。 |
+[下载 FitPlan v0.0.1 APK](downloads/FitPlan-v0.0.1.apk?raw=true)
 
-系统要求为 Android 7.0（API 24）或更高。两种安装包是用于课程展示的调试构建，分别使用 `com.example.fitplan` 和 `com.example.fitplan.demo`，可以同时安装，各自独立保存数据。覆盖安装同一应用 ID 的旧包时，Android 要求两者的签名一致。可用 `shasum -a 256 <APK 文件名>` 计算下载文件的校验值，并与 [SHA256SUMS](downloads/SHA256SUMS) 中同名文件的记录对照。
+系统要求为 Android 7.0（API 24）或更高。首次打开会自动导入 60 条样例训练记录，可直接查看历史、周报和表现分析，也可以自己创建计划和记录训练。已安装此前带样例记录的 FitPlan 安装包时，可用同签名的新包覆盖安装，保留设备上的训练记录。可用 `shasum -a 256 FitPlan-v0.0.1.apk` 核对下载文件。 [SHA-256 校验值](downloads/SHA256SUMS)
 
 ## 五个主要入口
 
@@ -44,15 +41,15 @@ FitPlan 是 CSI301 的 Android 训练计划与记录应用，适合想自己安�
 
 首页的周报可切换历史周。多数图表可展开并点选数据。进入「记录 → 表现分析」选择动作，App 会按同一动作、相同实际负重、相同计划组数与目标次数寻找可比记录。页面会显示实际总次数、已训练组、达标组和主观难度的变化。数据满足规则时会提示可选建议，由用户确认是否用于下次计划。只录有实际结果的补录仍参与训练统计，原定目标缺失时不计算达标组数或据此给出进阶建议。 [表现比较规则](docs/PROGRESS_FEEDBACK.md)
 
-## 演示数据与体验路线
+## 样例训练记录与体验路线
 
-演示版首次启动导入 2026 年 9 月的 20 条、10 月的 18 条和 11 月的 22 条训练记录，共 60 条。打开「记录 → 历史」可按月查看。想体验周报，可从首页切换到有演示记录的周。想体验表现比较，可选择「杠铃卧推」，观察同为 40 kg、目标 3 组 × 10 次时，实际总次数从 28 次变为 29 次的两条记录。
+样例数据包含 2026 年 9 月的 20 条、10 月的 18 条和 11 月的 22 条训练记录，共 60 条。打开「记录 → 历史」可按月查看。想体验周报，可从首页切换到有样例记录的周。想体验表现比较，可选择「杠铃卧推」，观察同为 40 kg、目标 3 组 × 10 次时，实际总次数从 28 次变为 29 次的两条记录。
 
 部分历史记录保留了当时保存的动作名称和实际数值。当前动作库中没有对应条目的动作在历史详情仍可读到名称与训练数据。
 
-| 启动页 | 演示版训练历史 |
+| 启动页 | 训练历史 |
 | --- | --- |
-| <img src="docs/screenshots/v001-welcome.png" width="260" alt="FitPlan v0.0.1 启动页"> | <img src="docs/screenshots/v001-demo-history.png" width="260" alt="演示版分别显示九月 20 条、十月 18 条和十一月 22 条记录"> |
+| <img src="docs/screenshots/v001-welcome.png" width="260" alt="FitPlan v0.0.1 启动页"> | <img src="docs/screenshots/v001-history.png" width="260" alt="训练历史显示九月 20 条、十月 18 条和十一月 22 条记录"> |
 
 ## AI 教练和数据使用
 
@@ -62,19 +59,19 @@ FitPlan 是 CSI301 的 Android 训练计划与记录应用，适合想自己安�
 
 ## 从源码运行
 
-使用 Android Studio 打开项目根目录，配置 JDK 25 和 Android SDK Platform 37。运行普通版时选择 `debug` 构建变体，运行演示版时选择 `demo`。Windows 可将命令中的 `./gradlew` 换为 `gradlew.bat`。
+使用 Android Studio 打开项目根目录，配置 JDK 25 和 Android SDK Platform 37。选择包含样例记录的 `demo` 构建变体，可运行与下载包相同的应用。Windows 可将命令中的 `./gradlew` 换为 `gradlew.bat`。
 
 ```bash
-./gradlew --no-configuration-cache :app:assembleDebug :app:assembleDemo
+./gradlew --no-configuration-cache :app:assembleDemo
 ./gradlew --no-configuration-cache check
 ```
 
-构建产物分别位于 `app/build/outputs/apk/debug/app-debug.apk` 和 `app/build/outputs/apk/demo/app-demo.apk`。连接 Android 设备或启动模拟器后，可使用 `./gradlew :app:connectedDebugAndroidTest` 运行设备测试。
+Gradle 将 APK 输出至 `app/build/outputs/apk/demo/app-demo.apk`。连接 Android 设备或启动模拟器后，可使用 `./gradlew :app:connectedDebugAndroidTest` 运行设备测试。
 
 | 目录 | 内容 |
 | --- | --- |
 | `app/src/main` | Java 界面、SQLite 数据层、推荐和统计规则、双语资源及内置动作素材。 |
-| `app/src/demo` | 演示版资源与 60 条样例训练记录。 |
+| `app/src/demo` | 60 条内置样例训练记录。 |
 | `app/src/test`、`app/src/androidTest` | Java 单元测试与 Android 设备测试。 |
 | `docs`、`downloads` | 功能说明、截图、安装包和校验值。 |
 
