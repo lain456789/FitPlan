@@ -32,7 +32,7 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 24
-        versionName = "0.0.1"
+        versionName = "1.0.0"
         buildConfigField("boolean", "RECORDING_DEMO", "false")
 
         buildConfigField("String", "GLM_API_KEY", buildConfigString(localProp("GLM_API_KEY", "")))

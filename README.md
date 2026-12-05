@@ -4,11 +4,11 @@ FitPlan 是 CSI301 的 Android 训练计划与记录应用，适合想自己安�
 
 应用以 Java 实现，使用设备端 SQLite 保存训练数据。训练计划、动作库、训练记录、统计和规则建议均可离线使用。界面支持简体中文、英文与跟随系统语言。需要额外建议时，可以自行配置联网的 AI 教练。
 
-## 安装 FitPlan v0.0.1
+## 安装 FitPlan v1.0.0
 
-[下载 FitPlan v0.0.1 APK](downloads/FitPlan-v0.0.1.apk?raw=true)
+[下载 FitPlan v1.0.0 APK](downloads/FitPlan-v1.0.0.apk?raw=true)
 
-系统要求为 Android 7.0（API 24）或更高。首次打开会自动导入 60 条样例训练记录，可直接查看历史、周报和表现分析，也可以自己创建计划和记录训练。已安装此前带样例记录的 FitPlan 安装包时，可用同签名的新包覆盖安装，保留设备上的训练记录。可用 `shasum -a 256 FitPlan-v0.0.1.apk` 核对下载文件。 [SHA-256 校验值](downloads/SHA256SUMS)
+系统要求为 Android 7.0（API 24）或更高。首次打开会自动导入 60 条样例训练记录，可直接查看历史、周报和表现分析，也可以自己创建计划和记录训练。已安装此前带样例记录的 FitPlan 安装包时，可用同签名的新包覆盖安装，保留设备上的训练记录。可用 `shasum -a 256 FitPlan-v1.0.0.apk` 核对下载文件。 [SHA-256 校验值](downloads/SHA256SUMS)
 
 ## 五个主要入口
 
@@ -49,7 +49,7 @@ FitPlan 是 CSI301 的 Android 训练计划与记录应用，适合想自己安�
 
 | 启动页 | 训练历史 |
 | --- | --- |
-| <img src="docs/screenshots/v001-welcome.png" width="260" alt="FitPlan v0.0.1 启动页"> | <img src="docs/screenshots/v001-history.png" width="260" alt="训练历史显示九月 20 条、十月 18 条和十一月 22 条记录"> |
+| <img src="docs/screenshots/v100-welcome.png" width="260" alt="FitPlan v1.0.0 启动页"> | <img src="docs/screenshots/v100-history.png" width="260" alt="训练历史显示九月 20 条、十月 18 条和十一月 22 条记录"> |
 
 ## AI 教练和数据使用
 
